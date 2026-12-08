@@ -1,0 +1,25 @@
+# RoadGuard AI
+
+RoadGuard AI is an image-based road-condition inspection application. It uses a Flask REST API, SQLite, OpenCV and a compatible road-damage-trained YOLO model; the React/Vite dashboard provides upload, annotations, history and PDF reports.
+
+## Important model setup
+
+This project intentionally does **not** use generic YOLO weights: they do not understand road-damage categories. Obtain a model trained to emit the class labels `D00`, `D10`, `D20`, and/or `D40`, then place it at `backend/models/road_damage.pt` (or set `MODEL_WEIGHTS_PATH` in `backend/.env`). Inference uses a 640-pixel YOLO input size to match the checkpoint's training configuration. The API health endpoint will report **Model not configured** until compatible weights are loaded. No detection is fabricated.
+
+## Run locally
+
+1. Backend: `cd backend`, create/activate a Python 3.11 virtual environment, run `pip install -r requirements.txt`, copy `.env.example` to `.env`, configure the model weights, then run `python app.py`.
+2. Frontend: `cd frontend`, run `npm install`, copy `.env.example` to `.env`, then run `npm run dev`.
+3. Open the Vite URL (normally `http://localhost:5173`). API health is at `http://localhost:5000/api/health`.
+
+The server creates the SQLite database and image storage directories automatically. Uploads accept JPG, JPEG, PNG, and WEBP up to 10 MB.
+
+## API
+
+`POST /api/upload` (multipart field `image`) creates an analysis; `POST /api/detect` with `{ "analysis_id": "...", "confidence_threshold": 0.4 }` performs inference. Also available: `GET /api/history`, `GET /api/history/:id`, `DELETE /api/history/:id`, `GET /api/reports/:id`, and `GET /api/health`.
+
+## Deployment
+
+Build the frontend with `npm run build` and deploy `frontend/dist` to Cloudflare Pages. Set `VITE_API_BASE_URL` to the HTTPS URL of the backend when building. Deploy `backend` to a Python service that runs `gunicorn app:app` (the included `Procfile` supports common platforms) and set environment variables from `.env.example`, especially `CORS_ORIGINS` and `MODEL_WEIGHTS_PATH`.
+
+Free-tier deployments often use temporary or ephemeral disks. Uploaded images, annotated images and SQLite history may be lost on restart; local execution is the reliable demonstration environment unless persistent storage is attached.

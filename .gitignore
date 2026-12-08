@@ -1,0 +1,11 @@
+backend/.env
+frontend/.env
+backend/instance/
+backend/storage/
+backend/models/*.pt
+**/__pycache__/
+*.py[cod]
+*.log
+frontend/node_modules/
+frontend/dist/
+.github/modernize/
