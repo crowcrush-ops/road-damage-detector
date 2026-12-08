@@ -2,9 +2,9 @@ from pathlib import Path
 import cv2
 
 CLASS_NAMES = {"D00": "Longitudinal crack", "D10": "Transverse crack", "D20": "Alligator crack", "D40": "Pothole"}
-# Defects may occupy a small part of an uploaded road image. The compatible
-# checkpoint retains substantially more useful detail at 1280px.
-INFERENCE_IMAGE_SIZE = 1280
+# 640px matches the checkpoint's training configuration and keeps CPU inference
+# within the memory available on Render's free web-service plan.
+INFERENCE_IMAGE_SIZE = 640
 
 def damage_code(label):
     """Accept standard RDD codes and common trained-model labels such as D00-LongitudinalCrack."""
