@@ -7,7 +7,7 @@ services:
     branch: main
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT app:app
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 90 app:app
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     envVars:
