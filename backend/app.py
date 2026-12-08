@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,11 +43,16 @@ detector = RoadDamageDetector(
     float(os.getenv("CONFIDENCE_THRESHOLD", "0.05")),
 )
 
+@contextmanager
 def db():
     connection = sqlite3.connect(app.config["DATABASE"])
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
-    return connection
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 def init_db():
     with db() as con:
