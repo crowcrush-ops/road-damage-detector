@@ -2,7 +2,10 @@ backend/.env
 frontend/.env
 backend/instance/
 backend/storage/
+# The deployment needs this compatible 22 MB road-damage checkpoint. Keep any
+# other checkpoints local, but include the app's configured production model.
 backend/models/*.pt
+!backend/models/road_damage.pt
 **/__pycache__/
 *.py[cod]
 *.log

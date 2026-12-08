@@ -1,0 +1,35 @@
+services:
+  - type: web
+    runtime: python
+    name: roadguard-api-crowcrush
+    region: oregon
+    plan: free
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MODEL_WEIGHTS_PATH
+        value: models/road_damage.pt
+      - key: CONFIDENCE_THRESHOLD
+        value: "0.05"
+      - key: CORS_ORIGINS
+        value: https://roadguard-web-crowcrush.onrender.com
+
+  - type: web
+    runtime: static
+    name: roadguard-web-crowcrush
+    branch: main
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://roadguard-api-crowcrush.onrender.com
