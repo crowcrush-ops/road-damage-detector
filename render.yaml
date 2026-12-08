@@ -19,6 +19,12 @@ services:
         value: models/road_damage.pt
       - key: CONFIDENCE_THRESHOLD
         value: "0.05"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
       - key: CORS_ORIGINS
         value: https://roadguard-web-crowcrush.onrender.com
 
