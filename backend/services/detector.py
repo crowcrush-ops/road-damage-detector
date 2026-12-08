@@ -3,7 +3,7 @@ import cv2
 
 CLASS_NAMES = {"D00": "Longitudinal crack", "D10": "Transverse crack", "D20": "Alligator crack", "D40": "Pothole"}
 # Lower inference resolution reduces peak CPU memory on Render's free instance.
-INFERENCE_IMAGE_SIZE = 512
+INFERENCE_IMAGE_SIZE = 384
 
 def damage_code(label):
     """Accept standard RDD codes and common trained-model labels such as D00-LongitudinalCrack."""
