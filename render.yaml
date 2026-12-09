@@ -27,6 +27,12 @@ services:
         value: "1"
       - key: CORS_ORIGINS
         value: https://roadguard-web-crowcrush.onrender.com
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: roadguard-images
 
   - type: web
     runtime: static

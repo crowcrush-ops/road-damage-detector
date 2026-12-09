@@ -14,6 +14,18 @@ This project intentionally does **not** use generic YOLO weights: they do not un
 
 The server creates the SQLite database and image storage directories automatically. Uploads accept JPG, JPEG, PNG, and WEBP up to 10 MB.
 
+## Persistent storage on Render Free
+
+Render Free does not provide persistent local disks. To keep upload history and images across restarts, configure a Supabase project:
+
+1. In Supabase, run `backend/supabase_schema.sql` in the SQL Editor.
+2. Create a **private** Storage bucket named `roadguard-images`.
+3. In the Render API service environment, set `SUPABASE_URL` to the Supabase project URL and `SUPABASE_SERVICE_ROLE_KEY` to the server-side service-role key. Keep this key out of frontend variables and source control. `SUPABASE_STORAGE_BUCKET` defaults to `roadguard-images`.
+4. Redeploy the API. New uploads will store metadata in Supabase Postgres and image files in the private bucket. The API continues serving images through its existing image routes.
+
+The Supabase values must both be set; if both are blank, local development uses SQLite and local folders. Existing local or Render uploads are not copied automatically. The free Supabase tier has usage limits, so monitor its storage and database quotas.
+All uploads sent to the same API are stored together; this app does not currently have login accounts or record the uploader's identity.
+
 ## API
 
 `POST /api/upload` (multipart field `image`) creates an analysis; `POST /api/detect` with `{ "analysis_id": "...", "confidence_threshold": 0.4 }` performs inference. Also available: `GET /api/history`, `GET /api/history/:id`, `DELETE /api/history/:id`, `GET /api/reports/:id`, and `GET /api/health`.
