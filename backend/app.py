@@ -146,7 +146,12 @@ def remove_analysis_record(analysis_id):
 def save_image_file(filename, folder, content, content_type):
     if supabase_store:
         storage_path = f"{folder}/{filename}"
-        supabase_store.upload_file(storage_path, content, content_type)
+        supabase_store.upload_file(
+            storage_path,
+            content,
+            content_type,
+            upsert=folder == "annotated",
+        )
         return storage_path
     (app.config["UPLOAD_DIR"] if folder == "originals" else app.config["ANNOTATED_DIR"]).joinpath(filename).write_bytes(content)
     return filename

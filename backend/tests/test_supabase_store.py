@@ -42,6 +42,22 @@ class SupabaseStoreTests(unittest.TestCase):
             file_options={"content-type": "image/jpeg", "upsert": "false"},
         )
 
+    def test_upload_file_can_replace_existing_objects(self):
+        content = b"updated image bytes"
+
+        self.store.upload_file(
+            "annotated/analysis-1.jpg",
+            content,
+            "image/jpeg",
+            upsert=True,
+        )
+
+        self.storage_bucket.upload.assert_called_once_with(
+            "annotated/analysis-1.jpg",
+            content,
+            file_options={"content-type": "image/jpeg", "upsert": "true"},
+        )
+
     def test_remove_files_skips_empty_list(self):
         self.store.remove_files([])
 

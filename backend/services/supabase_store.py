@@ -32,11 +32,14 @@ class SupabaseStore:
     def delete_analysis(self, analysis_id):
         self.client.table("analyses").delete().eq("id", analysis_id).execute()
 
-    def upload_file(self, path, content, content_type):
+    def upload_file(self, path, content, content_type, upsert=False):
         self.client.storage.from_(self.bucket).upload(
             path,
             content,
-            file_options={"content-type": content_type, "upsert": "false"},
+            file_options={
+                "content-type": content_type,
+                "upsert": "true" if upsert else "false",
+            },
         )
 
     def download_file(self, path):
