@@ -4,11 +4,11 @@ RoadGuard AI is an image-based road-condition inspection application. It uses a 
 
 ## Important model setup
 
-This project intentionally does **not** use generic YOLO weights: they do not understand road-damage categories. Obtain a model trained to emit the class labels `D00`, `D10`, `D20`, and/or `D40`, then place it at `backend/models/road_damage.pt` (or set `MODEL_WEIGHTS_PATH` in `backend/.env`). Inference uses a 640-pixel YOLO input size to match the checkpoint's training configuration. The API health endpoint will report **Model not configured** until compatible weights are loaded. No detection is fabricated.
+This project intentionally does **not** use generic YOLO weights: they do not understand road-damage categories. Runtime inference uses the included `backend/models/road_damage.onnx` model with ONNX Runtime, avoiding PyTorch's larger inference memory footprint. It detects the trained `D00`, `D10`, `D20`, and `D40` classes at the original 384-pixel input size; if you replace the model, provide an ONNX file with the same class-name metadata and set `MODEL_WEIGHTS_PATH`. A legacy `.pt` path is resolved to the sibling `.onnx` file for compatibility. New analyses default to a 1% confidence threshold so weaker damage candidates such as potholes are surfaced; review low-confidence detections manually because this can increase false positives. The API health endpoint reports whether the ONNX model loaded successfully. No detection is fabricated.
 
 ## Run locally
 
-1. Backend: `cd backend`, create/activate a Python 3.11 virtual environment, run `pip install -r requirements.txt`, copy `.env.example` to `.env`, configure the model weights, then run `python app.py`.
+1. Backend: `cd backend`, create/activate a Python 3.11 virtual environment, run `pip install -r requirements.txt`, copy `.env.example` to `.env`, then run `python app.py`.
 2. Frontend: `cd frontend`, run `npm install`, copy `.env.example` to `.env`, then run `npm run dev`.
 3. Open the Vite URL (normally `http://localhost:5173`). API health is at `http://localhost:5000/api/health`.
 
@@ -22,4 +22,4 @@ The server creates the SQLite database and image storage directories automatical
 
 Build the frontend with `npm run build` and deploy `frontend/dist` to Cloudflare Pages. Set `VITE_API_BASE_URL` to the HTTPS URL of the backend when building. Deploy `backend` to a Python service that runs `gunicorn app:app` (the included `Procfile` supports common platforms) and set environment variables from `.env.example`, especially `CORS_ORIGINS` and `MODEL_WEIGHTS_PATH`.
 
-Free-tier deployments often use temporary or ephemeral disks. Uploaded images, annotated images and SQLite history may be lost on restart; local execution is the reliable demonstration environment unless persistent storage is attached.
+Render Free has 512 MB RAM and 0.1 CPU, and its filesystem is ephemeral. ONNX Runtime lowers inference memory use compared with loading PyTorch, but Free-tier cold starts and CPU limits can still affect response time. Uploaded images, annotations, and SQLite history may be lost on restart; use persistent storage for data that must survive restarts.

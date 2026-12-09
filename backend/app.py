@@ -39,8 +39,8 @@ for directory in (app.config["DATABASE"].parent, app.config["UPLOAD_DIR"], app.c
     directory.mkdir(parents=True, exist_ok=True)
 
 detector = RoadDamageDetector(
-    configured_path(os.getenv("MODEL_WEIGHTS_PATH"), "models/road_damage.pt"),
-    float(os.getenv("CONFIDENCE_THRESHOLD", "0.05")),
+    configured_path(os.getenv("MODEL_WEIGHTS_PATH"), "models/road_damage.onnx"),
+    float(os.getenv("CONFIDENCE_THRESHOLD", "0.01")),
 )
 
 @contextmanager
@@ -115,10 +115,14 @@ def detect():
     threshold = body.get("confidence_threshold")
     try:
         threshold = float(threshold) if threshold is not None else detector.threshold
-        if not 0 <= threshold <= 1: raise ValueError
+    except (TypeError, ValueError):
+        return error("confidence_threshold must be between 0 and 1.")
+    if not 0 <= threshold <= 1:
+        return error("confidence_threshold must be between 0 and 1.")
+    try:
         results = detector.detect(app.config["UPLOAD_DIR"] / analysis["stored_filename"], threshold)
-    except ModelNotConfigured as exc: return error(str(exc), 503)
-    except ValueError: return error("confidence_threshold must be between 0 and 1.")
+    except ModelNotConfigured as exc:
+        return error(str(exc), 503)
     annotated_name = f"{analysis_id}.jpg"
     detector.annotate(app.config["UPLOAD_DIR"] / analysis["stored_filename"], results, app.config["ANNOTATED_DIR"] / annotated_name)
     with db() as con:

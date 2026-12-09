@@ -16,9 +16,9 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: MODEL_WEIGHTS_PATH
-        value: models/road_damage.pt
+        value: models/road_damage.onnx
       - key: CONFIDENCE_THRESHOLD
-        value: "0.05"
+        value: "0.01"
       - key: OMP_NUM_THREADS
         value: "1"
       - key: MKL_NUM_THREADS
