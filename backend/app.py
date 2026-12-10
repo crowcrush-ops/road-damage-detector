@@ -110,7 +110,12 @@ def list_analyses():
 
 def insert_analysis(analysis):
     if supabase_store:
-        supabase_store.insert_analysis(analysis)
+        supabase_store.insert_analysis({
+            "id": analysis["id"],
+            "original_filename": analysis["original_filename"],
+            "stored_filename": analysis["stored_filename"],
+            "created_at": analysis["created_at"],
+        })
         return
     with db() as con:
         con.execute(
