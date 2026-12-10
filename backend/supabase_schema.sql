@@ -5,6 +5,9 @@ create table if not exists public.analyses (
     annotated_filename text,
     created_at timestamptz not null,
     total_detections integer not null default 0,
+    latitude double precision,
+    longitude double precision,
+    location_name text,
     detections jsonb not null default '[]'::jsonb
 );
 

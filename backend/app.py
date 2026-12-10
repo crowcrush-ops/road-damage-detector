@@ -78,7 +78,8 @@ def init_db():
         con.executescript("""
         CREATE TABLE IF NOT EXISTS analyses (
           id TEXT PRIMARY KEY, original_filename TEXT NOT NULL, stored_filename TEXT NOT NULL,
-          annotated_filename TEXT, created_at TEXT NOT NULL, total_detections INTEGER NOT NULL DEFAULT 0
+          annotated_filename TEXT, created_at TEXT NOT NULL, total_detections INTEGER NOT NULL DEFAULT 0,
+          latitude REAL, longitude REAL, location_name TEXT
         );
         CREATE TABLE IF NOT EXISTS detections (
           id INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT NOT NULL,
@@ -87,6 +88,13 @@ def init_db():
           FOREIGN KEY(analysis_id) REFERENCES analyses(id) ON DELETE CASCADE
         );
         """)
+        columns = {row[1] for row in con.execute("PRAGMA table_info(analyses)").fetchall()}
+        if "latitude" not in columns:
+            con.execute("ALTER TABLE analyses ADD COLUMN latitude REAL")
+        if "longitude" not in columns:
+            con.execute("ALTER TABLE analyses ADD COLUMN longitude REAL")
+        if "location_name" not in columns:
+            con.execute("ALTER TABLE analyses ADD COLUMN location_name TEXT")
 
 def fetch_analysis(analysis_id):
     if supabase_store:
@@ -106,8 +114,8 @@ def insert_analysis(analysis):
         return
     with db() as con:
         con.execute(
-            "INSERT INTO analyses(id,original_filename,stored_filename,created_at) VALUES (?,?,?,?)",
-            (analysis["id"], analysis["original_filename"], analysis["stored_filename"], analysis["created_at"]),
+            "INSERT INTO analyses(id,original_filename,stored_filename,created_at,latitude,longitude,location_name) VALUES (?,?,?,?,?,?,?)",
+            (analysis["id"], analysis["original_filename"], analysis["stored_filename"], analysis["created_at"], analysis.get("latitude"), analysis.get("longitude"), analysis.get("location_name")),
         )
 
 def update_detection_result(analysis_id, annotated_filename, detections):
@@ -194,6 +202,20 @@ def upload():
     if not raw: return error("The uploaded file is empty.")
     image = cv2.imdecode(__import__("numpy").frombuffer(raw, __import__("numpy").uint8), cv2.IMREAD_COLOR)
     if image is None: return error("The uploaded file is not a valid image.")
+    latitude = request.form.get("latitude", "").strip()
+    longitude = request.form.get("longitude", "").strip()
+    location_name = request.form.get("location_name", "").strip() or None
+    try:
+        latitude = float(latitude) if latitude else None
+        longitude = float(longitude) if longitude else None
+    except ValueError:
+        return error("Latitude and longitude must be valid numbers.")
+    if latitude is not None and not -90 <= latitude <= 90:
+        return error("Latitude must be between -90 and 90.")
+    if longitude is not None and not -180 <= longitude <= 180:
+        return error("Longitude must be between -180 and 180.")
+    if (latitude is None) != (longitude is None):
+        return error("Provide both latitude and longitude.")
     analysis_id = str(uuid.uuid4())
     stored = save_image_file(f"{analysis_id}.{ext}", "originals", raw, file.mimetype)
     original = secure_filename(file.filename) or f"road-image.{ext}"
@@ -202,6 +224,9 @@ def upload():
         "original_filename": original,
         "stored_filename": stored,
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "latitude": latitude,
+        "longitude": longitude,
+        "location_name": location_name,
     })
     return jsonify({"id": analysis_id, "original_filename": original, "original_image_url": image_url(analysis_id, "original")}), 201
 
